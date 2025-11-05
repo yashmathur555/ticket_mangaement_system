@@ -1,0 +1,404 @@
+#include <iostream>
+#include <string>
+
+using namespace std;
+
+// Ticket ADT (Abstract Data Type) structure
+struct Ticket {
+    int TicketID;
+    string CustomerName;
+    string IssueDescription;
+    int Priority;
+
+    // Constructor
+    Ticket(int id = 0, string name = "", string issue = "", int priority = 0) {
+        TicketID = id;
+        CustomerName = name;
+        IssueDescription = issue;
+        Priority = priority;
+    }
+};
+
+// Singly Linked List Node for Tickets
+struct TicketNode {
+    Ticket data;
+    TicketNode* next;
+
+    // Constructor
+    TicketNode(Ticket t) {
+        data = t;
+        next = nullptr;
+    }
+};
+
+// Stack Node for Undo Operations
+struct StackNode {
+    string operation; // e.g., "ADD", "DELETE"
+    Ticket ticket;
+    StackNode* next;
+
+    // Constructor
+    StackNode(string op, Ticket t) {
+        operation = op;
+        ticket = t;
+        next = nullptr;
+    }
+};
+
+// Priority Queue Node (Defined but operations not fully shown in original)
+struct PriorityNode {
+    Ticket data;
+    PriorityNode* next;
+    int priority; // Used for ordering in a Priority Queue
+
+    // Constructor
+    PriorityNode(Ticket t) {
+        data = t;
+        next = nullptr;
+        priority = t.Priority;
+    }
+};
+
+// Polynomial Term for Billing History
+struct PolyTerm {
+    int coefficient;
+    int exponent;
+    PolyTerm* next;
+
+    // Constructor
+    PolyTerm(int coeff, int exp) {
+        coefficient = coeff;
+        exponent = exp;
+        next = nullptr;
+    }
+};
+
+// Circular Queue Class (for Round-Robin Scheduling)
+class CircularQueue {
+private:
+    struct QueueNode {
+        Ticket data;
+        QueueNode* next;
+        QueueNode* prev;
+
+        QueueNode(Ticket t) {
+            data = t;
+            next = nullptr;
+            prev = nullptr;
+        }
+    };
+
+    QueueNode* front;
+    QueueNode* rear;
+    int size;
+    int capacity;
+
+public:
+    // Constructor
+    CircularQueue(int cap) {
+        capacity = cap;
+        front = rear = nullptr;
+        size = 0;
+    }
+
+    // Check if queue is full
+    bool isFull() {
+        return size == capacity;
+    }
+
+    // Check if queue is empty
+    bool isEmpty() {
+        return size == 0;
+    }
+
+    // Add a ticket to the queue (Enqueue)
+    void enqueue(Ticket t) {
+        if (isFull()) {
+            cout << "Queue is full!" << endl;
+            return;
+        }
+
+        QueueNode* newNode = new QueueNode(t);
+
+        if (isEmpty()) {
+            front = rear = newNode;
+            front->next = front;
+            front->prev = front;
+        } else {
+            newNode->next = front;
+            newNode->prev = rear;
+            rear->next = newNode;
+            front->prev = newNode;
+            rear = newNode;
+        }
+        size++;
+        cout << "Ticket #" << t.TicketID << " added to round-robin queue" << endl;
+    }
+
+    // Remove and return a ticket from the queue (Dequeue)
+    Ticket dequeue() {
+        if (isEmpty()) {
+            return Ticket(-1, "", "", -1); // Return a dummy ticket
+        }
+
+        Ticket data = front->data;
+        QueueNode* temp = front;
+
+        if (front == rear) { // Only one node
+            front = rear = nullptr;
+        } else {
+            front = front->next;
+            front->prev = rear;
+            rear->next = front;
+        }
+
+        delete temp;
+        size--;
+        return data;
+    }
+
+    // Display elements of the queue
+    void display() {
+        if (isEmpty()) {
+            cout << "Queue is empty!" << endl;
+            return;
+        }
+
+        cout << "Circular Queue: ";
+        QueueNode* current = front;
+        do {
+            cout << current->data.TicketID << " ";
+            current = current->next;
+        } while (current != front);
+        cout << endl;
+    }
+};
+
+// Simple power function for polynomial evaluation
+int power(int base, int exp) {
+    int result = 1;
+    for (int i = 0; i < exp; i++) {
+        result *= base;
+    }
+    return result;
+}
+
+// Main Customer Support System Class
+class CustomerSupportSystem {
+private:
+    TicketNode* ticketHead;           // Main Linked List of Tickets
+    StackNode* undoTop;               // Stack Top for Undo Operations
+    PriorityNode* priorityFront;      // Priority Queue Front
+    CircularQueue* roundRobinQueue;   // Round-Robin Queue
+    PolyTerm* billingHead;            // Billing History Polynomial Head
+    int ticketCounter;
+
+    // Find a ticket by ID
+    TicketNode* findTicket(int ticketID) {
+        TicketNode* current = ticketHead;
+        while (current != nullptr) {
+            if (current->data.TicketID == ticketID) {
+                return current;
+            }
+            current = current->next;
+        }
+        return nullptr;
+    }
+
+    // Function to perform Stack Pop operation (for Undo implementation, not fully shown in image)
+    Ticket popUndo() {
+        if (undoTop == nullptr) {
+            return Ticket(-1, "", "", -1);
+        }
+        StackNode* temp = undoTop;
+        Ticket undoneTicket = temp->ticket;
+        undoTop = undoTop->next;
+        delete temp;
+        return undoneTicket;
+    }
+
+
+public:
+    // Constructor
+    CustomerSupportSystem(int queueSize = 10) {
+        ticketHead = nullptr;
+        undoTop = nullptr;
+        priorityFront = nullptr; 
+        billingHead = nullptr;   
+        roundRobinQueue = new CircularQueue(queueSize);
+        ticketCounter = 1000;
+        cout << "*** Customer Support Ticket System ***" << endl;
+        cout << "System initialized successfully!" << endl;
+    }
+
+    // Destructor
+    ~CustomerSupportSystem() {
+        // Cleanup ticket list
+        TicketNode* tempTicket = ticketHead;
+        while (tempTicket != nullptr) {
+            TicketNode* next = tempTicket->next;
+            delete tempTicket;
+            tempTicket = next;
+        }
+        // Cleanup undo stack
+        StackNode* tempStack = undoTop;
+        while (tempStack != nullptr) {
+            StackNode* next = tempStack->next;
+            delete tempStack;
+            tempStack = next;
+        }
+        // Cleanup priority queue
+        PriorityNode* tempPriority = priorityFront;
+        while (tempPriority != nullptr) {
+            PriorityNode* next = tempPriority->next;
+            delete tempPriority;
+            tempPriority = next;
+        }
+        // Cleanup billing polynomial
+        PolyTerm* tempPoly = billingHead;
+        while (tempPoly != nullptr) {
+            PolyTerm* next = tempPoly->next;
+            delete tempPoly;
+            tempPoly = next;
+        }
+        // Delete Circular Queue object
+        delete roundRobinQueue;
+    }
+
+    // Add a new ticket
+    void addTicketRecord(string name, string issue, int priority) {
+        // Generate new Ticket ID
+        Ticket newTicket(++ticketCounter, name, issue, priority);
+        TicketNode* newNode = new TicketNode(newTicket);
+
+        // Add to main list
+        if (ticketHead == nullptr) {
+            ticketHead = newNode;
+        } else {
+            TicketNode* temp = ticketHead;
+            while (temp->next != nullptr) {
+                temp = temp->next;
+            }
+            temp->next = newNode;
+        }
+
+        // Add to undo stack (ADD operation)
+        StackNode* undoNode = new StackNode("ADD", newTicket);
+        undoNode->next = undoTop;
+        undoTop = undoNode;
+
+        // Add to round-robin queue
+        roundRobinQueue->enqueue(newTicket);
+
+        cout << "Ticket #" << newTicket.TicketID << " added successfully!" << endl;
+    }
+
+    // Delete a ticket
+    bool deleteTicketList(int ticketID) {
+        TicketNode* current = ticketHead;
+        TicketNode* prev = nullptr;
+
+        while (current != nullptr) {
+            if (current->data.TicketID == ticketID) {
+                // Add to undo stack (DELETE operation)
+                StackNode* undoNode = new StackNode("DELETE", current->data);
+                undoNode->next = undoTop;
+                undoTop = undoNode;
+
+                if (prev == nullptr) { // Head node
+                    ticketHead = current->next;
+                } else {
+                    prev->next = current->next;
+                }
+
+                delete current;
+                cout << "Ticket #" << ticketID << " deleted successfully!" << endl;
+                return true;
+            }
+
+            prev = current;
+            current = current->next;
+        }
+
+        cout << "Ticket #" << ticketID << " not found!" << endl;
+        return false;
+    }
+
+    // Retrieve a ticket's data
+    Ticket retrieveTicket(int ticketID) {
+        TicketNode* node = findTicket(ticketID);
+        if (node != nullptr) {
+            return node->data;
+        }
+        return Ticket(-1, "", "", -1); // Not found
+    }
+
+    // Display all tickets
+    void displayAllTickets() {
+        if (ticketHead == nullptr) {
+            cout << "No support tickets in the system" << endl;
+            return;
+        }
+
+        cout << "\n*** All Support Tickets ***" << endl;
+        TicketNode* current = ticketHead;
+        while (current != nullptr) {
+            cout << "ID: " << current->data.TicketID
+                 << ", Customer: " << current->data.CustomerName
+                 << ", Priority: " << current->data.Priority << endl;
+            current = current->next;
+        }
+    }
+
+    // Add a term to the Billing History polynomial
+    void addBillingTerm(int coeff, int exp) {
+        PolyTerm* newTerm = new PolyTerm(coeff, exp);
+        newTerm->next = billingHead;
+        billingHead = newTerm;
+    }
+
+    // Evaluate the Billing Polynomial for a given 'x'
+    int evaluateBilling(int x) {
+        int result = 0;
+        PolyTerm* current = billingHead;
+        while (current != nullptr) {
+            // result += (coefficient * x^exponent)
+            result += current->coefficient * power(x, current->exponent);
+            current = current->next;
+        }
+        return result;
+    }
+};
+
+// Note: The main function has been commented out, but is included here for context.
+/*
+int main() {
+    CustomerSupportSystem system(5); // Circular Queue with capacity 5
+
+    // Adding tickets
+    system.addTicketRecord("Amit", "Login Issue", 1);
+    system.addTicketRecord("Priya", "Payment Problem", 3);
+    system.addTicketRecord("Rajesh", "Software Bug", 2);
+
+    system.displayAllTickets();
+
+    // Circular Queue Display
+    system.roundRobinQueue->display();
+
+    // Deleting a ticket
+    system.deleteTicketList(1001); 
+
+    system.displayAllTickets();
+
+    // Adding billing history terms
+    system.addBillingTerm(5, 2);  // 5x^2
+    system.addBillingTerm(3, 1);  // 3x^1
+    system.addBillingTerm(10, 0); // 10x^0
+
+    // Evaluate at x=5
+    cout << "\nBilling Evaluation at x=5: " << system.evaluateBilling(5) << endl;
+    // Calculation: 5*(5^2) + 3*(5^1) + 10*(5^0) = 125 + 15 + 10 = 150
+
+    return 0;
+}
+*/
